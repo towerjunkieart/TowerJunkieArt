@@ -8,8 +8,7 @@
     const previous = dialog.querySelector('.lb-prev');
     const next = dialog.querySelector('.lb-next');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const revealed = new WeakSet();
-    const pending = new WeakSet();
+    let observer;
     const noItems = document.createElement('p');
     noItems.className = 'no-items';
     noItems.textContent = 'No items in this category.';
@@ -21,63 +20,51 @@
     let opener;
 
     // CSS controls the duration and offset. Delay is measured within each row.
-    async function reveal(item) {
-        if (pending.has(item) || revealed.has(item)) return;
-        pending.add(item);
-        const image = item.querySelector('img');
-        // Decode only after the item enters the viewport. A failed image keeps its alt text.
+    async function reveal(item, activeObserver) {
+        activeObserver.unobserve(item);
         try {
-            await image.decode();
+            await item.querySelector('img').decode();
         } catch {
-            return;
-        } finally {
-            pending.delete(item);
+            // Preserve the alt text if the image cannot be decoded.
         }
-        const index = visible.indexOf(item);
-        if (index === -1 || reducedMotion.matches) return;
+        if (observer !== activeObserver) return;
         const box = item.getBoundingClientRect();
-        if (box.bottom <= 0 || box.top >= window.innerHeight) return;
-
-        revealed.add(item);
-        observer.unobserve(item);
+        if (box.bottom <= 0 || box.top >= window.innerHeight) {
+            activeObserver.observe(item);
+            return;
+        }
         const columns = getComputedStyle(gallery).gridTemplateColumns.split(' ').length;
-        item.style.setProperty('--reveal-column', index % columns);
-        item.classList.add('reveal-start');
-        // Guarantee normal visibility even if an animation frame is suspended.
-        const show = () => item.classList.remove('reveal-start');
-        const fallback = setTimeout(show, 100);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            clearTimeout(fallback);
-            show();
-        }));
+        item.style.setProperty('--reveal-column', visible.indexOf(item) % columns);
+        requestAnimationFrame(() => {
+            if (observer === activeObserver) item.classList.remove('reveal-start');
+        });
     }
-
-    const observer = 'IntersectionObserver' in window && 'decode' in HTMLImageElement.prototype ?
-        new IntersectionObserver(entries => {
-            for (const entry of entries) {
-                if (entry.isIntersecting && !reducedMotion.matches) void reveal(entry.target);
-            }
-        }, {threshold: 0.01}) : null;
-
     function applyFilter(active) {
         filters.forEach(filter => {
             filter.classList.toggle('active', filter === active);
             filter.setAttribute('aria-pressed', String(filter === active));
         });
         observer?.disconnect();
+        observer = !reducedMotion.matches && 'IntersectionObserver' in window
+            ? new IntersectionObserver((entries, activeObserver) => {
+                if (observer !== activeObserver) return;
+                for (const entry of entries) {
+                    if (entry.isIntersecting) void reveal(entry.target, activeObserver);
+                }
+            }, {threshold: 0.01})
+            : null;
         visible = items.filter(item => {
             item.hidden = item.dataset.category !== active.dataset.filter;
+            item.classList.toggle('reveal-start', Boolean(observer) && !item.hidden);
+            if (observer && !item.hidden) observer.observe(item);
             return !item.hidden;
         });
         noItems.hidden = visible.length > 0;
-        if (!reducedMotion.matches) {
-            visible.forEach(item => {
-                if (!revealed.has(item)) observer?.observe(item);
-            });
-        }
     }
 
-    filters.forEach(filter => filter.addEventListener('click', () => applyFilter(filter)));
+    filters.forEach(filter => filter.addEventListener('click', () => {
+        if (!filter.classList.contains('active')) applyFilter(filter);
+    }));
     reducedMotion.addEventListener('change', () => applyFilter(filters.find(filter => filter.classList.contains('active'))));
     applyFilter(filters.find(filter => filter.classList.contains('active')) ?? filters[0]);
 

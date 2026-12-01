@@ -4,7 +4,7 @@
     <loc>https://towerjunkieart.com/</loc>
   </url>
   <url>
-    <loc>https://towerjunkieart.com/portfolio.html</loc>
+    <loc>https://towerjunkieart.com/portfolio</loc>
     <image:image><image:loc>https://towerjunkieart.com/images/Environment%20Concept%20Art/env01.jpeg</image:loc></image:image>
     <image:image><image:loc>https://towerjunkieart.com/images/Environment%20Concept%20Art/env02.jpeg</image:loc></image:image>
     <image:image><image:loc>https://towerjunkieart.com/images/Environment%20Concept%20Art/env03.jpeg</image:loc></image:image>
@@ -86,9 +86,9 @@
     <image:image><image:loc>https://towerjunkieart.com/images/Procreate%20Paintings/p01.jpeg</image:loc></image:image>
   </url>
   <url>
-    <loc>https://towerjunkieart.com/terms.html</loc>
+    <loc>https://towerjunkieart.com/terms</loc>
   </url>
   <url>
-    <loc>https://towerjunkieart.com/contact.html</loc>
+    <loc>https://towerjunkieart.com/contact</loc>
   </url>
 </urlset>

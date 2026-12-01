@@ -76,8 +76,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 
+    <link rel="preload" href="assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/main.js" defer></script>
+    <script src="js/process.js" defer></script>
 </head>
 <body class="site-page index-page">
 
@@ -90,9 +92,9 @@
     <nav class="nav-inner">
 
         <ul class="nav-left">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="index.html#about">About</a></li>
-            <li><a href="index.html#services">Services</a></li>
+            <li><a href="./">Home</a></li>
+            <li><a href="./#about">About</a></li>
+            <li><a href="./#services">Services</a></li>
         </ul>
 
         <div class="nav-logo">
@@ -100,9 +102,9 @@
         </div>
 
         <ul class="nav-right">
-            <li><a href="portfolio.html">Portfolio</a></li>
-            <li><a href="terms.html">Terms</a></li>
-            <li><a href="contact.html">Contact</a></li>
+            <li><a href="portfolio">Portfolio</a></li>
+            <li><a href="terms">Terms</a></li>
+            <li><a href="contact">Contact</a></li>
         </ul>
     </nav>
 </header>
@@ -118,18 +120,21 @@
   <a href="#">Home</a>
   <a href="#about">About</a>
   <a href="#services">Services</a>
-  <a href="portfolio.html">Portfolio</a>
-  <a href="terms.html">Terms</a>
-  <a href="contact.html">Contact</a>
+  <a href="portfolio">Portfolio</a>
+  <a href="terms">Terms</a>
+  <a href="contact">Contact</a>
 </nav>
 
 
 <section class="hero">
-    <h1 class="hero-title">
-        <span class="white">YOUR STORY,</span>
-        <span class="red"> MY ART</span>
+    <h1 class="hero-title" aria-label="YOUR STORY MY ART.">
+        <span class="hero-line" aria-hidden="true"><span>YOUR</span> <span class="outline">STORY</span></span>
+        <span class="hero-line" aria-hidden="true"><span>MY</span> <span>ART.</span></span>
     </h1>
-    <a class="cta-btn" href="portfolio.html" aria-label="View portfolio">VIEW WORK</a>
+    <div class="hero-actions">
+        <a class="cta-btn" href="portfolio">EXPLORE WORK</a>
+        <a class="cta-btn" href="contact">GET IN TOUCH</a>
+    </div>
 
     <div class="scroll-indicator" aria-hidden="true">
         <span class="mouse">
@@ -205,6 +210,32 @@
 
 <hr>
 
+<section class="process" aria-labelledby="process-title">
+    <div class="about-heading">
+        <h2 class="about-bg" id="process-title">How I Work</h2>
+        <h3 class="about-front">Layer by layer.</h3>
+    </div>
+    <div class="process-videos">
+        <video width="1280" height="720" autoplay muted loop playsinline preload="auto" src="assets/videos/process1.mp4" poster="assets/videos/process1.webp" aria-label="First artwork taking shape layer by layer"></video>
+        <video width="1280" height="720" autoplay muted loop playsinline preload="auto" src="assets/videos/process2.mp4" poster="assets/videos/process2.webp" aria-label="Second artwork taking shape layer by layer"></video>
+    </div>
+    <noscript>
+        <style>
+            .process-videos:has(video) { display: none; }
+            .process .about-bg { opacity: .1; }
+            .process .about-front { opacity: 1; }
+        </style>
+        <div class="process-videos">
+            <img loading="lazy" width="1280" height="720" src="assets/videos/process1.webp" alt="First artwork from the layer breakdown">
+            <img loading="lazy" width="1280" height="720" src="assets/videos/process2.webp" alt="Second artwork from the layer breakdown">
+        </div>
+    </noscript>
+    <p class="process-note"><strong>Human creativity, from start to finish.</strong><br>
+        Created using Adobe Photoshop.</p>
+</section>
+
+<hr>
+
 <section class="contact" id="contact">
     <div class="about-heading">
         <h2 class="about-bg">CONTACT</h2>
@@ -213,10 +244,10 @@
 
     <div class="contact-text">
         <p class="contact-note">
-    Please make sure to read the <a href="terms.html">Terms</a> before contacting me.
+    Please make sure to read the <a href="terms">Terms</a> before contacting me.
     </p>
 
-        <a class="cta-btn" href="contact.html">Start a Project Inquiry</a>
+        <a class="cta-btn" href="contact">Start a Project Inquiry</a>
     </div>
 </section>
 
