@@ -3,7 +3,7 @@
     const items = [...gallery.querySelectorAll('.gallery-item')];
     const filters = [...document.querySelectorAll('.filter')];
     const dialog = document.getElementById('lightbox');
-    const preview = dialog.querySelector('.lb-image');
+    const stage = dialog.querySelector('.lb-stage');
     const close = dialog.querySelector('.lb-close');
     const previous = dialog.querySelector('.lb-prev');
     const next = dialog.querySelector('.lb-next');
@@ -68,13 +68,74 @@
     reducedMotion.addEventListener('change', () => applyFilter(filters.find(filter => filter.classList.contains('active'))));
     applyFilter(filters.find(filter => filter.classList.contains('active')) ?? filters[0]);
 
-    function display(index) {
-        current = index;
-        const link = visible[index].querySelector('a');
-        preview.alt = link.querySelector('img').alt;
-        preview.src = link.href;
-        previous.disabled = index === 0;
-        next.disabled = index === visible.length - 1;
+    let session = 0;
+    let requested = 0;
+    let rendering = false;
+    let closing = false;
+    let scrollPosition;
+    let touch;
+
+    function updateControls() {
+        const focused = document.activeElement;
+        previous.disabled = requested === 0;
+        next.disabled = requested === visible.length - 1;
+        if (focused === previous && previous.disabled || focused === next && next.disabled) {
+            close.focus({preventScroll: true});
+        }
+    }
+
+    function finished(element) {
+        // Flush the end style so newly created CSS transitions appear in getAnimations().
+        getComputedStyle(element).opacity;
+        return Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+    }
+
+    async function render() {
+        if (rendering) return;
+        rendering = true;
+        const owner = session;
+        while (owner === session && current !== requested) {
+            const index = requested;
+            const link = visible[index].querySelector('.thumb');
+            const thumb = link.querySelector('img');
+            const image = new Image();
+            image.className = 'lb-image';
+            image.alt = thumb.alt;
+            image.draggable = false;
+            image.src = link.href;
+            try {
+                await image.decode();
+            } catch {
+                if (owner !== session || index !== requested) continue;
+                image.src = thumb.currentSrc || thumb.src;
+                try { await image.decode(); } catch {
+                    if (owner !== session || index !== requested) continue;
+                    if (current < 0) closePreview();
+                    else {
+                        requested = current;
+                        updateControls();
+                    }
+                    break;
+                }
+            }
+            if (owner !== session || index !== requested) continue;
+
+            const outgoing = stage.lastElementChild;
+            if (outgoing) image.classList.add('is-faded');
+            stage.append(image);
+            current = index;
+            if (outgoing) {
+                outgoing.setAttribute('aria-hidden', 'true');
+                getComputedStyle(image).opacity;
+                image.classList.remove('is-faded');
+                outgoing.classList.add('is-faded');
+                await finished(image);
+                outgoing.remove();
+            } else {
+                dialog.classList.add('has-image');
+            }
+        }
+        if (owner === session) rendering = false;
     }
 
     gallery.addEventListener('click', event => {
@@ -83,33 +144,54 @@
         const index = visible.indexOf(link.closest('.gallery-item'));
         if (index === -1) return;
         event.preventDefault();
+        if (dialog.open) return;
         opener = link;
-        display(index);
+        scrollPosition = {left: window.scrollX, top: window.scrollY, behavior: 'instant'};
+        requested = index;
+        current = -1;
+        updateControls();
         dialog.showModal();
-        close.focus();
+        getComputedStyle(stage).opacity;
+        dialog.classList.add('is-open');
+        close.focus({preventScroll: true});
+        void render();
     });
+
     function move(delta) {
-        const index = current + delta;
-        if (index >= 0 && index < visible.length) {
-            const focused = document.activeElement;
-            display(index);
-            if (focused.disabled) close.focus();
-        }
+        if (closing) return;
+        requested = Math.max(0, Math.min(visible.length - 1, requested + delta));
+        updateControls();
+        void render();
     }
-    function closePreview() {
+
+    async function closePreview() {
+        if (!dialog.open || closing) return;
+        closing = true;
+        session++;
+        touch = null;
+        dialog.classList.add('is-closing');
+        dialog.classList.remove('is-open', 'has-image');
+        // Include the backdrop when closing before the first image has decoded.
+        getComputedStyle(dialog, '::before').opacity;
+        await Promise.all([finished(stage), finished(dialog)]);
         dialog.close();
-        preview.removeAttribute('src');
-        opener?.focus({preventScroll: true});
+        stage.replaceChildren();
+        dialog.classList.remove('is-closing');
+        opener.focus({preventScroll: true});
+        window.scrollTo(scrollPosition);
+        rendering = false;
+        closing = false;
     }
+
     close.addEventListener('click', closePreview);
     dialog.addEventListener('cancel', event => {
         event.preventDefault();
-        closePreview();
+        void closePreview();
     });
     previous.addEventListener('click', () => move(-1));
     next.addEventListener('click', () => move(1));
     dialog.addEventListener('click', event => {
-        if (event.target === dialog) closePreview();
+        if (event.target === dialog) void closePreview();
     });
     dialog.addEventListener('keydown', event => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -117,4 +199,20 @@
             move(event.key === 'ArrowLeft' ? -1 : 1);
         }
     });
+
+    dialog.addEventListener('touchstart', event => {
+        touch = event.touches.length === 1 && !event.target.closest('button') ? event.touches[0] : null;
+    }, {passive: true});
+    dialog.addEventListener('touchcancel', () => { touch = null; });
+    dialog.addEventListener('touchend', event => {
+        if (!touch) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - touch.clientX;
+        const dy = end.clientY - touch.clientY;
+        touch = null;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            if (event.cancelable) event.preventDefault();
+            move(dx < 0 ? 1 : -1);
+        }
+    }, {passive: false});
 })();
