@@ -19,6 +19,20 @@
     let current = 0;
     let opener;
 
+    // Keep ordinary image links as the fallback when the modal is unavailable.
+    if (typeof dialog.showModal === 'function') {
+        for (const link of gallery.querySelectorAll('a.thumb')) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'thumb';
+            button.dataset.src = link.href;
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.setAttribute('aria-controls', dialog.id);
+            button.append(...link.childNodes);
+            link.replaceWith(button);
+        }
+    }
+
     // CSS controls the duration and offset. Delay is measured within each row.
     async function reveal(item, activeObserver) {
         activeObserver.unobserve(item);
@@ -96,13 +110,13 @@
         const owner = session;
         while (owner === session && current !== requested) {
             const index = requested;
-            const link = visible[index].querySelector('.thumb');
-            const thumb = link.querySelector('img');
+            const trigger = visible[index].querySelector('.thumb');
+            const thumb = trigger.querySelector('img');
             const image = new Image();
             image.className = 'lb-image';
             image.alt = thumb.alt;
             image.draggable = false;
-            image.src = link.href;
+            image.src = trigger.dataset.src;
             try {
                 await image.decode();
             } catch {
@@ -139,13 +153,13 @@
     }
 
     gallery.addEventListener('click', event => {
-        const link = event.target.closest('.thumb');
-        if (!link || !dialog.showModal || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const index = visible.indexOf(link.closest('.gallery-item'));
+        const trigger = event.target.closest('button.thumb');
+        if (!trigger) return;
+        const index = visible.indexOf(trigger.closest('.gallery-item'));
         if (index === -1) return;
         event.preventDefault();
         if (dialog.open) return;
-        opener = link;
+        opener = trigger;
         scrollPosition = {left: window.scrollX, top: window.scrollY, behavior: 'instant'};
         requested = index;
         current = -1;
